@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>True or Bull? Duel</title>
+<title>True or Bull?</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="Ten wild facts. Which ones are true?">
-<meta property="og:title" content="True or Bull? You have been challenged.">
+<meta property="og:title" content="True or Bull? Can you beat me?">
 <meta property="og:description" content="Ten wild facts. Which ones are true?">
 <meta property="og:image" content="https://acidsftw.github.io/trueorbull-privacy/duel/preview.png">
-<!-- Nothing is loaded from anywhere else, nothing is counted or stored. The code only says which ten facts, never who. -->
+<!-- For everything somebody shares: a duel (c, r=1: the answer to one), a daily challenge (d, m), one fact (f), a score (g, s).
+     Nothing is loaded from anywhere else, nothing is counted or stored. The link never says who sent it. -->
 <style>
 @font-face{font-family:Loud;src:url(BarlowCondensed-BlackItalic.ttf)}
 *{box-sizing:border-box;margin:0}
@@ -28,6 +29,8 @@ a.go:active{transform:translateY(3px);box-shadow:0 2px 0 #7DAF22}
 .new b{font-size:18px}
 .new span{color:#AAAAB8;font-size:16px}
 .new a{display:block;text-align:center;border:2px solid #4a4a57;border-radius:14px;padding:12px;text-decoration:none}
+.hint{border:2px solid #FFD166}
+button{font:inherit;color:#101014;background:#FFD166;border:0;border-radius:14px;padding:13px;cursor:pointer}
 .code{font-size:34px;letter-spacing:3px;color:#FFD166}
 [hidden]{display:none!important}
 </style>
@@ -39,34 +42,42 @@ a.go:active{transform:translateY(3px);box-shadow:0 2px 0 #7DAF22}
 <a class="go" id="go" href="#"></a>
 <section class="new"><b id="missing"></b><span id="again"></span>
 <a id="ios" hidden>App Store</a><a id="android" hidden>Google Play</a>
-<span id="type"></span><div class="code" id="code"></div></section>
+<span id="type"></span><div class="code" id="code"></div><button id="copy" hidden></button></section>
 </main>
 <script>
 // Filled in when the game is public in that store. An empty one is not shown.
 const STORE={ios:'',android:''};
+// 0 duel · 1 the answer to a duel · 2 daily challenge · 3 one fact · 4 a score; then: the ten line without a score, the button, and the help below.
 const T={
-en:['You have been challenged','{n} of 10 to beat. You get the same ten facts.','Ten facts. True or made up?','Accept the duel','Don’t have the game yet?','Install it, then tap this link again.','Or type in the code under “Duel”:'],
-de:['Jemand fordert dich heraus','{n} von 10 sind zu schlagen. Du bekommst dieselben zehn Fakten.','Zehn Fakten. Wahr oder erfunden?','Duell annehmen','Noch nicht installiert?','Hol dir das Spiel und tippe dann noch mal auf diesen Link.','Oder gib den Code unter „Duell“ ein:'],
-es:['Te han retado','Hay que superar {n} de 10. Te tocan los mismos diez datos.','Diez datos. ¿Verdad o invento?','Aceptar el duelo','¿Aún no tienes el juego?','Instálalo y vuelve a tocar este enlace.','O escribe el código en «Duelo»:'],
-fr:['On te lance un défi','{n} sur 10 à battre. Tu auras les dix mêmes faits.','Dix faits. Vrais ou inventés ?','Accepter le duel','Tu n’as pas encore le jeu ?','Installe-le, puis touche à nouveau ce lien.','Ou saisis le code dans « Duel » :'],
-it:['Ti hanno sfidato','Da battere: {n} su 10. Avrai gli stessi dieci fatti.','Dieci fatti. Veri o inventati?','Accetta il duello','Non hai ancora il gioco?','Installalo, poi tocca di nuovo questo link.','Oppure scrivi il codice in «Duello»:'],
-pt:['Desafiaram você','A meta é passar de {n} de 10. São os mesmos dez fatos.','Dez fatos. Verdade ou invenção?','Aceitar o duelo','Ainda não tem o jogo?','Instale e toque neste link de novo.','Ou digite o código em “Duelo”:'],
-ja:['挑戦状が届いた','目標は10問中{n}問より上。出るのは同じ10の話。','10の話。本当？それともウソ？','対決を受ける','まだゲームがない？','インストールしてから、もう一度このリンクを開いてください。','または「対決」でコードを入力：'],
-ko:['도전장이 도착했어요','10문제 중 {n}문제를 넘어야 해요. 똑같은 열 문제가 나와요.','열 문제. 진짜일까, 뻥일까?','대결 받아들이기','아직 게임이 없나요?','설치한 다음 이 링크를 다시 눌러 주세요.','또는 “대결”에서 코드를 입력하세요:']};
-const $=id=>document.getElementById(id),A='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+en:[['Someone is challenging you','{n} of 10 to beat. You get the same ten facts.'],['Your duel is settled','{n} of 10 for the other side. Tap to see who won.'],['Same ten, same day','{n} of 10 in today’s challenge. Can you do better?'],['Would you fall for it?','One fact is waiting for you. True or made up?'],['Beat that','{n} points are on the table.'],'Ten facts. True or made up?','Play now','Nothing opened?','Get the game, then tap this link again.','Or type in the code under “Duel”:','Copy the code','Copied'],
+de:[['Jemand fordert dich heraus','{n} von 10 sind zu schlagen. Du bekommst dieselben zehn Fakten.'],['Euer Duell ist entschieden','{n} von 10 für die Gegenseite. Tippe, um zu sehen, wer gewonnen hat.'],['Gleicher Tag, gleiche zehn','{n} von 10 in der Tages-Challenge. Schaffst du mehr?'],['Fällst du darauf rein?','Ein Fakt wartet auf dich. Wahr oder erfunden?'],['Schlag das mal','{n} Punkte sind vorgelegt.'],'Zehn Fakten. Wahr oder erfunden?','Jetzt spielen','Nichts passiert?','Hol dir das Spiel und tippe dann noch mal auf diesen Link.','Oder gib den Code unter „Duell“ ein:','Code kopieren','Kopiert'],
+es:[['Alguien te reta','Hay que superar {n} de 10. Te tocan los mismos diez datos.'],['Vuestro duelo está decidido','{n} de 10 para la otra parte. Toca para ver quién ganó.'],['El mismo día, los mismos diez','{n} de 10 en el reto diario. ¿Puedes más?'],['¿Te lo tragarías?','Un dato te espera. ¿Verdad o invento?'],['A ver si lo superas','{n} puntos sobre la mesa.'],'Diez datos. ¿Verdad o invento?','Jugar ahora','¿No se abre nada?','Consigue el juego y vuelve a tocar este enlace.','O escribe el código en «Duelo»:','Copiar el código','Copiado'],
+fr:[['On te lance un défi','{n} sur 10 à battre. Tu auras les dix mêmes faits.'],['Votre duel est joué','{n} sur 10 en face. Touche pour voir qui a gagné.'],['Même jour, mêmes dix faits','{n} sur 10 au défi du jour. Tu fais mieux ?'],['Tu tomberais dans le panneau ?','Un fait t’attend. Vrai ou inventé ?'],['À toi de faire mieux','{n} points à battre.'],'Dix faits. Vrais ou inventés ?','Jouer','Rien ne s’ouvre ?','Prends le jeu, puis touche à nouveau ce lien.','Ou saisis le code dans « Duel » :','Copier le code','Copié'],
+it:[['Qualcuno ti sfida','Da battere: {n} su 10. Avrai gli stessi dieci fatti.'],['Il vostro duello è deciso','{n} su 10 dall’altra parte. Tocca per vedere chi ha vinto.'],['Stesso giorno, stessi dieci','{n} su 10 nella sfida del giorno. Sai fare di meglio?'],['Ci cascheresti?','Un fatto ti aspetta. Vero o inventato?'],['Prova a battermi','{n} punti sul tavolo.'],'Dieci fatti. Veri o inventati?','Gioca ora','Non si apre niente?','Prendi il gioco, poi tocca di nuovo questo link.','Oppure scrivi il codice in «Duello»:','Copia il codice','Copiato'],
+pt:[['Alguém desafiou você','A meta é passar de {n} de 10. São os mesmos dez fatos.'],['O duelo está decidido','{n} de 10 do outro lado. Toque para ver quem venceu.'],['Mesmo dia, os mesmos dez','{n} de 10 no desafio do dia. Você faz melhor?'],['Você cairia nessa?','Um fato espera por você. Verdade ou invenção?'],['Quero ver superar','{n} pontos na mesa.'],'Dez fatos. Verdade ou invenção?','Jogar agora','Não abriu nada?','Baixe o jogo e toque neste link de novo.','Ou digite o código em “Duelo”:','Copiar o código','Copiado'],
+ja:[['挑戦状が届いた','目標は10問中{n}問より上。出るのは同じ10の話。'],['対決の決着がついた','相手は10問中{n}問正解。タップして勝者を確認。'],['同じ日、同じ10問','今日のチャレンジで10問中{n}問。超えられる？'],['だまされる？','1つの話が待っている。本当？それともウソ？'],['超えてみて','{n}点が目標。'],'10の話。本当？それともウソ？','今すぐ遊ぶ','何も開かない？','ゲームを入れてから、もう一度このリンクを開いてください。','または「対決」でコードを入力：','コードをコピー','コピーしました'],
+ko:[['도전장이 도착했어요','10문제 중 {n}문제를 넘어야 해요. 똑같은 열 문제가 나와요.'],['대결이 끝났어요','상대는 10문제 중 {n}개. 눌러서 승자를 확인하세요.'],['같은 날, 같은 열 문제','오늘의 도전에서 10문제 중 {n}개. 더 잘할 수 있나요?'],['속아 넘어갈까요?','이야기 하나가 기다려요. 진짜일까, 뻥일까?'],['넘어 보세요','목표는 {n}점.'],'열 문제. 진짜일까, 뻥일까?','지금 하기','아무것도 안 열리나요?','게임을 설치한 다음 이 링크를 다시 눌러 주세요.','또는 “대결”에서 코드를 입력하세요:','코드 복사','복사했어요']};
+const $=id=>document.getElementById(id),A='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',q=new URLSearchParams(location.search);
 const lang=(navigator.languages||[navigator.language]).map(x=>x.slice(0,2)).find(x=>T[x])||'en',t=T[lang];
 document.documentElement.lang=lang;
-// Only the letters of a code get any further, whatever the link says.
-const raw=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-const code=raw.length===8&&[...raw].every(x=>A.includes(x))?raw:'';
-let score=15;
-if(code){let x=0n;for(const c of [...code].reverse())x=x<<5n|BigInt(A.indexOf(c));score=Number(x>>11n&15n)}
-$('title').textContent=t[0];$('line').textContent=score<=10?t[1].replace('{n}',score):t[2];
-$('go').textContent=t[3];$('go').href='trueorbull://open/duel'+(code?'?c='+code:'');
-$('missing').textContent=t[4];$('again').textContent=t[5];
+// Only what has exactly the right shape gets any further, whatever the link says.
+const ok=(k,r)=>{const v=q.get(k)||'';return r.test(v)?v:''};
+const code=ok('c',/^[2-9A-HJ-NP-Z]{8}$/),day=ok('d',/^20\d{6}$/),marks=ok('m',/^[01]{10}$/),fact=ok('f',/^[a-z]{2,20}(_[a-z]{1,20}){0,2}_\d{3}$/),mode=ok('g',/^[a-z_]{2,20}$/),score=ok('s',/^\d{1,6}$/);
+let kind=0,n=null,path='duel';
+if(code){let x=0n;for(const c of [...code].reverse())x=x<<5n|BigInt(A.indexOf(c));const v=Number(x>>11n&15n);if(v<=10)n=v;kind=q.get('r')==='1'&&n!==null?1:0;path='duel?c='+code}
+else if(day&&marks){kind=2;n=[...marks].filter(x=>x==='1').length;path='daily?d='+day+'&m='+marks}
+else if(fact){kind=3;path='fact?f='+fact}
+else if(mode&&score){kind=4;n=Number(score).toLocaleString(lang);path='beat?g='+mode+'&s='+score}
+$('title').textContent=t[kind][0];$('line').textContent=kind===3?t[3][1]:n===null?t[5]:t[kind][1].replace('{n}',n);
+$('go').textContent=t[6];$('go').href='trueorbull://open/'+path;
+$('missing').textContent=t[7];$('again').textContent=t[8];
 const android=/Android/i.test(navigator.userAgent),apple=/iPhone|iPad|Macintosh/i.test(navigator.userAgent);
 for(const [k,u] of Object.entries(STORE))if(u&&!(k==='ios'?android:apple)){$(k).href=u;$(k).hidden=false}
-$('type').textContent=t[6];$('type').hidden=!code;$('code').textContent=code?code.slice(0,4)+'-'+code.slice(4):'';
+$('type').textContent=t[9];$('type').hidden=$('copy').hidden=!code;$('code').textContent=code?code.slice(0,4)+'-'+code.slice(4):'';
+$('copy').textContent=t[10];$('copy').onclick=()=>navigator.clipboard.writeText($('code').textContent).then(()=>$('copy').textContent=t[11],()=>{});
+// Still here a moment after the tap: the game is not on this phone.
+$('go').onclick=()=>setTimeout(()=>{if(!document.hidden){const b=document.querySelector('.new');b.classList.add('hint');b.scrollIntoView({behavior:'smooth',block:'end'})}},1500);
 </script>
+
 </body>
 </html>
