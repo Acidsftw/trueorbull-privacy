@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>True or Bull? Duel</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Ten wild facts. Which ones are true?">
+<meta property="og:title" content="True or Bull? You have been challenged.">
+<meta property="og:description" content="Ten wild facts. Which ones are true?">
+<meta property="og:image" content="https://acidsftw.github.io/trueorbull-privacy/duel/preview.png">
+<!-- Nothing is loaded from anywhere else, nothing is counted or stored. The code only says which ten facts, never who. -->
+<style>
+@font-face{font-family:Loud;src:url(BarlowCondensed-BlackItalic.ttf)}
+*{box-sizing:border-box;margin:0}
+body{background:#101014;color:#F7F5EF;font:600 18px/1.4 system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:440px;padding:28px 20px 36px;display:flex;flex-direction:column;gap:18px}
+h1,.big,a.go,.code{font-family:Loud,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:.95}
+h1{font-size:34px;color:#F7F5EF}
+.card{background:#FF9EB5;color:#101014;border-radius:26px;padding:24px 22px 0;overflow:hidden;position:relative}
+.card .big{font-size:58px;overflow-wrap:break-word}
+.card p{font-size:18px;margin-top:10px;font-weight:700}
+.card img{display:block;width:200px;margin:14px auto 0}
+a{color:inherit}
+a.go{display:block;text-align:center;text-decoration:none;border-radius:18px;padding:19px 14px 17px;font-size:32px;background:#B5F542;color:#101014;box-shadow:0 5px 0 #7DAF22}
+a.go:active{transform:translateY(3px);box-shadow:0 2px 0 #7DAF22}
+.new{background:#1B1B22;border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.new b{font-size:18px}
+.new span{color:#AAAAB8;font-size:16px}
+.new a{display:block;text-align:center;border:2px solid #4a4a57;border-radius:14px;padding:12px;text-decoration:none}
+.code{font-size:34px;letter-spacing:3px;color:#FFD166}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>True or Bull?</h1>
+<section class="card"><div class="big" id="title"></div><p id="line"></p><img src="raccoon.png" alt=""></section>
+<a class="go" id="go" href="#"></a>
+<section class="new"><b id="missing"></b><span id="again"></span>
+<a id="ios" hidden>App Store</a><a id="android" hidden>Google Play</a>
+<span id="type"></span><div class="code" id="code"></div></section>
+</main>
+<script>
+// Filled in when the game is public in that store. An empty one is not shown.
+const STORE={ios:'',android:''};
+const T={
+en:['You have been challenged','{n} of 10 to beat. You get the same ten facts.','Ten facts. True or made up?','Accept the duel','Don’t have the game yet?','Install it, then tap this link again.','Or type in the code under “Duel”:'],
+de:['Jemand fordert dich heraus','{n} von 10 sind zu schlagen. Du bekommst dieselben zehn Fakten.','Zehn Fakten. Wahr oder erfunden?','Duell annehmen','Noch nicht installiert?','Hol dir das Spiel und tippe dann noch mal auf diesen Link.','Oder gib den Code unter „Duell“ ein:'],
+es:['Te han retado','Hay que superar {n} de 10. Te tocan los mismos diez datos.','Diez datos. ¿Verdad o invento?','Aceptar el duelo','¿Aún no tienes el juego?','Instálalo y vuelve a tocar este enlace.','O escribe el código en «Duelo»:'],
+fr:['On te lance un défi','{n} sur 10 à battre. Tu auras les dix mêmes faits.','Dix faits. Vrais ou inventés ?','Accepter le duel','Tu n’as pas encore le jeu ?','Installe-le, puis touche à nouveau ce lien.','Ou saisis le code dans « Duel » :'],
+it:['Ti hanno sfidato','Da battere: {n} su 10. Avrai gli stessi dieci fatti.','Dieci fatti. Veri o inventati?','Accetta il duello','Non hai ancora il gioco?','Installalo, poi tocca di nuovo questo link.','Oppure scrivi il codice in «Duello»:'],
+pt:['Desafiaram você','A meta é passar de {n} de 10. São os mesmos dez fatos.','Dez fatos. Verdade ou invenção?','Aceitar o duelo','Ainda não tem o jogo?','Instale e toque neste link de novo.','Ou digite o código em “Duelo”:'],
+ja:['挑戦状が届いた','目標は10問中{n}問より上。出るのは同じ10の話。','10の話。本当？それともウソ？','対決を受ける','まだゲームがない？','インストールしてから、もう一度このリンクを開いてください。','または「対決」でコードを入力：'],
+ko:['도전장이 도착했어요','10문제 중 {n}문제를 넘어야 해요. 똑같은 열 문제가 나와요.','열 문제. 진짜일까, 뻥일까?','대결 받아들이기','아직 게임이 없나요?','설치한 다음 이 링크를 다시 눌러 주세요.','또는 “대결”에서 코드를 입력하세요:']};
+const $=id=>document.getElementById(id),A='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const lang=(navigator.languages||[navigator.language]).map(x=>x.slice(0,2)).find(x=>T[x])||'en',t=T[lang];
+document.documentElement.lang=lang;
+// Only the letters of a code get any further, whatever the link says.
+const raw=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const code=raw.length===8&&[...raw].every(x=>A.includes(x))?raw:'';
+let score=15;
+if(code){let x=0n;for(const c of [...code].reverse())x=x<<5n|BigInt(A.indexOf(c));score=Number(x>>11n&15n)}
+$('title').textContent=t[0];$('line').textContent=score<=10?t[1].replace('{n}',score):t[2];
+$('go').textContent=t[3];$('go').href='trueorbull://open/duel'+(code?'?c='+code:'');
+$('missing').textContent=t[4];$('again').textContent=t[5];
+const android=/Android/i.test(navigator.userAgent),apple=/iPhone|iPad|Macintosh/i.test(navigator.userAgent);
+for(const [k,u] of Object.entries(STORE))if(u&&!(k==='ios'?android:apple)){$(k).href=u;$(k).hidden=false}
+$('type').textContent=t[6];$('type').hidden=!code;$('code').textContent=code?code.slice(0,4)+'-'+code.slice(4):'';
+</script>
+</body>
+</html>
